@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StadiumFlow - Smart Crowd Management | H2S Challenge 4</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .stadium-section { transition: all 0.3s ease; cursor: pointer; }
+        .stadium-section:hover { transform: scale(1.05); filter: brightness(1.2); }
+    </style>
+</head>
+<body class="bg-slate-900 text-white">
+    <div class="container mx-auto p-4 md:p-8">
+        <!-- Header -->
+        <header class="text-center mb-8">
+            <h1 class="text-4xl font-black mb-2">🏟️ StadiumFlow</h1>
+            <p class="text-slate-400">Smart Stadiums & Tournament Operations Dashboard</p>
+            <p class="text-xs text-slate-500 mt-1">H2S Challenge 4 | Day 11/20 | Built by Siddhi Hiran</p>
+        </header>
+
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+            <div class="bg-slate-800 p-4 rounded-xl border border-slate-700">
+                <p class="text-slate-400 text-sm">Total Capacity</p>
+                <p class="text-2xl font-bold" id="totalCapacity">50,000</p>
+            </div>
+            <div class="bg-slate-800 p-4 rounded-xl border border-slate-700">
+                <p class="text-slate-400 text-sm">Current Occupancy</p>
+                <p class="text-2xl font-bold text-green-400" id="currentOcc">32,450</p>
+            </div>
+            <div class="bg-slate-800 p-4 rounded-xl border border-slate-700">
+                <p class="text-slate-400 text-sm">Gate Wait Time</p>
+                <p class="text-2xl font-bold text-yellow-400" id="waitTime">8 min</p>
+            </div>
+            <div class="bg-slate-800 p-4 rounded-xl border border-slate-700">
+                <p class="text-slate-400 text-sm">Safety Score</p>
+                <p class="text-2xl font-bold text-cyan-400" id="safety">94/100</p>
+            </div>
+        </div>
+
+        <!-- Main Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Stadium Heatmap -->
+            <div class="bg-slate-800 p-6 rounded-xl border border-slate-700">
+                <h2 class="text-xl font-bold mb-4">Live Crowd Heatmap</h2>
+                <div class="relative bg-slate-900 rounded-lg p-4" role="img" aria-label="Stadium crowd heatmap showing section occupancy">
+                    <svg viewBox="0 0 400 300" class="w-full">
+                        <!-- Stadium Sections - Color = Occupancy -->
+                        <rect x="50" y="50" width="80" height="60" class="stadium-section" fill="#ef4444" data-section="A1" data-occ="95" tabindex="0" role="button" aria-label="Section A1, 95% full, High density"/>
+                        <rect x="140" y="50" width="80" height="60" class="stadium-section" fill="#f59e0b" data-section="A2" data-occ="75" tabindex="0" role="button" aria-label="Section A2, 75% full, Medium density"/>
+                        <rect x="230" y="50" width="80" height="60" class="stadium-section" fill="#22c55e" data-section="A3" data-occ="45" tabindex="0" role="button" aria-label="Section A3, 45% full, Low density"/>
+                        <rect x="50" y="120" width="80" height="60" class="stadium-section" fill="#ef4444" data-section="B1" data-occ="98" tabindex="0" role="button" aria-label="Section B1, 98% full, Critical"/>
+                        <rect x="140" y="120" width="80" height="60" class="stadium-section" fill="#f59e0b" data-section="B2" data-occ="80" tabindex="0" role="button" aria-label="Section B2, 80% full, High density"/>
+                        <rect x="230" y="120" width="80" height="60" class="stadium-section" fill="#22c55e" data-section="B3" data-occ="30" tabindex="0" role="button" aria-label="Section B3, 30% full, Available"/>
+                        <rect x="50" y="190" width="80" height="60" class="stadium-section" fill="#f59e0b" data-section="C1" data-occ="70" tabindex="0" role="button" aria-label="Section C1, 70% full, Medium density"/>
+                        <rect x="140" y="190" width="80" height="60" class="stadium-section" fill="#22c55e" data-section="C2" data-occ="40" tabindex="0" role="button" aria-label="Section C2, 40% full, Low density"/>
+                        <rect x="230" y="190" width="80" height="60" class="stadium-section" fill="#22c55e" data-section="C3" data-occ="25" tabindex="0" role="button" aria-label="Section C3, 25% full, Available"/>
+                        <!-- Pitch -->
+                        <rect x="150" y="130" width="60" height="40" fill="#15803d" rx="5"/>
+                        <text x="180" y="155" text-anchor="middle" fill="white" font-size="12">PITCH</text>
+                    </svg>
+                    <div class="flex justify-center gap-4 mt-4 text-xs">
+                        <span class="flex items-center gap-1"><div class="w-3 h-3 bg-red-500 rounded"></div>90-100% Critical</span>
+                        <span class="flex items-center gap-1"><div class="w-3 h-3 bg-yellow-500 rounded"></div>70-90% High</span>
+                        <span class="flex items-center gap-1"><div class="w-3 h-3 bg-green-500 rounded"></div>0-70% Safe</span>
+                    </div>
+                <div id="sectionInfo" class="mt-4 p-3 bg-slate-900 rounded-lg text-sm hidden">
+                    <p><strong>Section:</strong> <span id="infoSection"></span></p>
+                    <p><strong>Occupancy:</strong> <span id="infoOcc"></span>%</p>
+                    <p><strong>Status:</strong> <span id="infoStatus"></span></p>
+                </div>
+            </div>
+
+            <!-- Analytics Chart -->
+            <div class="bg-slate-800 p-6 rounded-xl border border-slate-700">
+                <h2 class="text-xl font-bold mb-4">Entry Gate Flow Rate</h2>
+                <canvas id="flowChart" aria-label="Bar chart showing people per minute at each gate"></canvas>
+                <div class="mt-4 p-3 bg-blue-500/10 border border-blue-500/20 rounded-lg">
+                    <p class="text-sm text-blue-400 font-semibold">💡 AI Recommendation</p>
+                    <p class="text-xs text-slate-300 mt-1" id="aiTip">Gate 3 has 40% less traffic. Redirect 20% crowd from Gate 1 to reduce wait time by 3 min.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Emergency Panel -->
+        <div class="mt-6 bg-red-500/10 border border-red-500/20 p-6 rounded-xl">
+            <h2 class="text-xl font-bold mb-3 text-red-400">🚨 Emergency Evacuation Mode</h2>
+            <button onclick="simulateEvacuation()" class="bg-red-600 hover:bg-red-700 px-6 py-3 rounded-lg font-bold transition-all">
+                Simulate Evacuation Plan
+            </button>
+            <p id="evacPlan" class="mt-3 text-sm text-slate-300 hidden">Calculating safest routes... Sections B3, C2, C3 have lowest density. Estimated evacuation: 4.2 minutes.</p>
+        </div>
+    </div>
+
+    <script>
+        // Accessibility: Section click handlers
+        document.querySelectorAll('.stadium-section').forEach(section => {
+            section.addEventListener('click', showSectionInfo);
+            section.addEventListener('keydown', (e) => { if(e.key === 'Enter') showSectionInfo(e); });
+        });
+
+        function showSectionInfo(e) {
+            const sec = e.target.dataset.section;
+            const occ = e.target.dataset.occ;
+            let status = occ > 90 ? 'Critical - Redirect Crowd' : occ > 70 ? 'High - Monitor' : 'Safe - Available';
+            document.getElementById('infoSection').innerText = sec;
+            document.getElementById('infoOcc').innerText = occ;
+            document.getElementById('infoStatus').innerText = status;
+            document.getElementById('sectionInfo').classList.remove('hidden');
+        }
+
+        // Chart.js - Gate Flow
+        const ctx = document.getElementById('flowChart');
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['Gate 1', 'Gate 2', 'Gate 3', 'Gate 4'],
+                datasets: [{
+                    label: 'People/min',
+                    data: [120, 95, 45, 88],
+                    backgroundColor: ['#ef4444', '#f59e0b', '#22c55e', '#f59e0b'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true, grid: { color: '#334155' } }, x: { grid: { display: false } } }
+            }
+        });
+
+        function simulateEvacuation() {
+            document.getElementById('evacPlan').classList.remove('hidden');
+        }
+
+        // Simulate live updates
+        setInterval(() => {
+            const occ = 32000 + Math.floor(Math.random() * 1000);
+            document.getElementById('currentOcc').innerText = occ.toLocaleString();
+        }, 3000);
+    </script>
+</body>
+</html>
